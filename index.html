@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lotti e scadenze</title>
+<meta name="theme-color" content="#c3261b">
 <meta name="claude:search" content="Strumento per lotti e scadenze di prodotti alimentari: converte il codice lotto giorno-dell'anno più anno (data giuliana) in data e viceversa. Si sceglie il tipo di prodotto, come sughi, olio aromatizzato, bruschette o miele, e calcola la data di scadenza in formato europeo e americano. Durate modificabili e registro dei lotti, su sfondo bianco con fascia rosso pomodoro.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -114,7 +115,7 @@ th{font-size:13px;color:var(--mut)}
 <style>
 .fbst{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;margin-top:10px}
 .fbst i{width:10px;height:10px;border-radius:50%;background:var(--mut)}
-.fbst.on i{background:#2e9e4f}.fbst.ko{color:var(--red)}.fbst.ko i{background:var(--red)}
+.fbst.on i{background:#2e9e4f}.fbst.off i{background:var(--hon)}.pd{color:var(--red);font-weight:600}.fbst.ko{color:var(--red)}.fbst.ko i{background:var(--red)}
 </style>
 <section class="blk"><div id="fbSt" class="fbst"><i></i><span>Non connesso: i dati restano solo su questo dispositivo</span></div></section>
 </main>
@@ -127,8 +128,8 @@ const FIREBASE_CONFIG = {
   projectId: "cartonatrice",
   storageBucket: "cartonatrice.firebasestorage.app",
   messagingSenderId: "334934557423",
-  appId: "1:334934557423:web:b9b08623d1bc941fe2d11a",
-  measurementId: "G-JBWJ1YPWCG"
+  appId: "1:334934557423:web:05a6b5960014d593e2d11a",
+  measurementId: "G-YQVNPMYYZJ"
 };
 </script>
 <script>
@@ -201,7 +202,7 @@ function catsUI(){
 }
 function regUI(){
  if(!reg.length){$('#reg').innerHTML='<p class="note">Nessun lotto salvato. Calcola una scadenza e premi “Salva nel registro”.</p>';return}
- $('#reg').innerHTML=`<table class="stack"><thead><tr><th>Prodotto</th><th>Lotto</th><th>Produzione</th><th>Scadenza</th><th></th></tr></thead><tbody>${reg.map((r,i)=>`<tr><td>${esc(r.p)}</td><td><b>${esc(r.l)}</b></td><td>${esc(r.pd)}</td><td>${esc(r.e)}${r.u?`<br><small>USA ${esc(r.u)}</small>`:''}</td><td><button class="del" type="button" data-rd="${i}" aria-label="Elimina riga">✕</button></td></tr>`).join('')}</tbody></table>`;
+ $('#reg').innerHTML=`<table class="stack"><thead><tr><th>Prodotto</th><th>Lotto</th><th>Produzione</th><th>Scadenza</th><th></th></tr></thead><tbody>${reg.map((r,i)=>`<tr><td>${esc(r.p)}</td><td><b>${esc(r.l)}</b>${r.pend?'<br><small class="pd">da inviare</small>':''}</td><td>${esc(r.pd)}</td><td>${esc(r.e)}${r.u?`<br><small>USA ${esc(r.u)}</small>`:''}</td><td><button class="del" type="button" data-rd="${i}" aria-label="Elimina riga">✕</button></td></tr>`).join('')}</tbody></table>`;
 }
 function all(){conv();chips();res()}
 function setProd(d,from){
@@ -236,74 +237,86 @@ $('#reg').addEventListener('click',e=>{const b=e.target.closest('[data-rd]');if(
 $('#copyReg').addEventListener('click',e=>{copy(['Prodotto\tLotto\tProduzione\tScadenza EU\tScadenza USA',...reg.map(r=>[r.p,r.l,r.pd,r.e,r.u].join('\t'))].join('\n'),e.target)});
 $('#clearReg').addEventListener('click',e=>{if(!reg.length)return;if(!armed){armed=true;e.target.textContent='Tocca di nuovo per confermare';setTimeout(()=>{armed=false;e.target.textContent='Svuota registro'},3000);return}clearReg();armed=false;e.target.textContent='Svuota registro'});
 
-/* ---------- Dati: locale oppure Firebase ---------- */
-let db=null,unsub=[],tmr=null;
+/* ---------- Dati: Firebase con funzionamento offline ---------- */
+let db=null,unsub=[],tmr=null,busy=false,pid='';
+const online=()=>navigator.onLine!==false;
 function saveCats(later){
  save('ls_cats',cats);
- if(!db)return;
+ if(!db){save('ls_cd',1);return}
  clearTimeout(tmr);
  const push=()=>db.collection('impostazioni').doc('prodotti').set({cats}).catch(fbErr);
  if(later)tmr=setTimeout(push,600);else push();
 }
 function addReg(r){
  if(db){db.collection('lotti').add({...r,ts:Date.now()}).catch(fbErr);return}
- reg.unshift(r);save('ls_reg',reg);regUI();
+ reg.unshift({...r,ts:Date.now(),pend:true});save('ls_reg',reg);regUI();stLocal();
 }
 function delReg(i){
  if(db){const id=reg[i]&&reg[i].id;if(id)db.collection('lotti').doc(id).delete().catch(fbErr);return}
- reg.splice(i,1);save('ls_reg',reg);regUI();
+ reg.splice(i,1);save('ls_reg',reg);regUI();stLocal();
 }
 async function clearReg(){
  if(db){const ids=reg.map(r=>r.id).filter(Boolean);
-  for(let i=0;i<ids.length;i+=400){const b=db.batch();ids.slice(i,i+400).forEach(id=>b.delete(db.collection('lotti').doc(id)));await b.commit().catch(fbErr)}
+  for(let i=0;i<ids.length;i+=400){const b=db.batch();ids.slice(i,i+400).forEach(id=>b.delete(db.collection('lotti').doc(id)));b.commit().catch(fbErr)}
   return}
- reg=[];save('ls_reg',reg);regUI();
+ reg=[];save('ls_reg',reg);regUI();stLocal();
 }
 
 const SDK='https://www.gstatic.com/firebasejs/10.12.2/';
 function st(msg,cls){const el=$('#fbSt');el.className='fbst '+(cls||'');el.querySelector('span').textContent=msg}
+function stLocal(){
+ if(db)return;
+ const n=reg.filter(r=>r.pend).length;
+ st((online()?'Connessione in corso…':'Senza segnale')+(n?` · ${n} lott${n===1?'o':'i'} da inviare appena torna la linea`:' · i dati sono salvati sul telefono'),'off');
+}
 function fbErr(e){
- const m=String(e&&e.code||'').includes('permission')?'Permesso negato da Firestore: controlla le regole di sicurezza':'Errore Firebase: '+(e&&e.message||e);
+ const m=String(e&&e.code||'').includes('permission')?'Permesso negato da Firestore: controlla le regole e l’accesso anonimo':'Errore Firebase: '+(e&&e.message||e);
  st(m,'ko');
 }
-function js(src){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('impossibile caricare '+src));document.head.appendChild(s)})}
-function parseCfg(t){
- if(!t)return null;
- if(typeof t==='object')return t;
- const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('non trovo le parentesi { } della configurazione');
- let s=t.slice(a,b+1).replace(/\/\/[^\n]*/g,'')
-  .replace(/'([^'\\]*)'/g,'"$1"')
-  .replace(/([{,]\s*)([A-Za-z_$][\w$]*)\s*:/g,'$1"$2":')
-  .replace(/,\s*}/g,'}');
- const c=JSON.parse(s);
- if(!c.apiKey||!c.projectId)throw new Error('mancano apiKey o projectId');
- return c;
-}
-async function connect(raw){
- let cfg;
- try{cfg=parseCfg(raw)}catch(e){st('Configurazione non valida: '+e.message,'ko');return}
- if(!cfg)return;
- st('Connessione in corso…');
+function js(src){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();ko(new Error('SDK non raggiungibile'))};document.head.appendChild(s)})}
+async function connect(cfg){
+ if(db||busy||!cfg)return;
+ busy=true;stLocal();
  try{
-  if(!window.firebase){await js(SDK+'firebase-app-compat.js');await js(SDK+'firebase-auth-compat.js');await js(SDK+'firebase-firestore-compat.js')}
-  if(firebase.apps.length)await firebase.app().delete();
-  firebase.initializeApp(cfg);
-  try{await firebase.auth().signInAnonymously()}catch(e){}
-  db=firebase.firestore();
-  listen(cfg.projectId);
- }catch(e){db=null;st('Connessione non riuscita: '+e.message,'ko')}
+  if(!window.firebase||!firebase.firestore){
+   if(!window.firebase)await js(SDK+'firebase-app-compat.js');
+   await js(SDK+'firebase-auth-compat.js');await js(SDK+'firebase-firestore-compat.js');
+  }
+  if(!firebase.apps.length)firebase.initializeApp(cfg);
+  const fs=firebase.firestore();
+  try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}
+  const auth=firebase.auth();
+  const user=await new Promise(r=>{const u=auth.onAuthStateChanged(x=>{u();r(x)})});
+  if(!user)auth.signInAnonymously().catch(()=>{});
+  db=fs;pid=cfg.projectId;
+  // invia i lotti salvati mentre l'app era senza Firebase
+  const loc=load('ls_reg',[]),pend=loc.filter(r=>r.pend);
+  pend.forEach(r=>{const{pend:_,...x}=r;db.collection('lotti').add(x).catch(fbErr)});
+  if(pend.length)save('ls_reg',loc.filter(r=>!r.pend));
+  listen();
+ }catch(e){stLocal()}
+ busy=false;
 }
-function listen(pid){
+function listen(){
  unsub.forEach(u=>u());unsub=[];
- unsub.push(db.collection('lotti').orderBy('ts','desc').onSnapshot(q=>{
-  reg=q.docs.map(d=>({id:d.id,...d.data()}));regUI();st('Connesso a '+pid+' · '+reg.length+' lotti','on');
+ unsub.push(db.collection('lotti').orderBy('ts','desc').onSnapshot({includeMetadataChanges:true},q=>{
+  reg=q.docs.map(d=>({id:d.id,...d.data(),pend:d.metadata.hasPendingWrites}));regUI();
+  const n=reg.filter(r=>r.pend).length;
+  if(!online()||q.metadata.fromCache&&n)st(`Senza segnale${n?` · ${n} lott${n===1?'o':'i'} in attesa di invio`:' · dati salvati sul telefono'}`,'off');
+  else st(`Connesso a ${pid} · ${reg.length} lotti${n?` · invio di ${n} in corso…`:' · tutto sincronizzato'}`,'on');
  },fbErr));
+ let first=true;
  unsub.push(db.collection('impostazioni').doc('prodotti').onSnapshot(d=>{
+  if(first&&load('ls_cd',0)){first=false;try{localStorage.removeItem('ls_cd')}catch(e){}saveCats();return}
+  first=false;
   const v=d.exists&&d.data().cats;
   if(Array.isArray(v)){cats=v;save('ls_cats',cats);if(!$('#cats').contains(document.activeElement))catsUI();all()}
-  else saveCats();
+  else if(!d.metadata.fromCache)saveCats();
  },fbErr));
 }
+window.addEventListener('online',()=>{connect(FIREBASE_CONFIG);if(window.firebase&&firebase.apps.length&&!firebase.auth().currentUser)firebase.auth().signInAnonymously().catch(()=>{})});
+window.addEventListener('offline',()=>{if(!db)stLocal();else st('Senza segnale · i lotti verranno inviati appena torna la linea','off')});
+
 catsUI();regUI();
 connect(FIREBASE_CONFIG);
 }
