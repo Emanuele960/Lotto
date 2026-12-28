@@ -1,0 +1,33 @@
+LOTTI E SCADENZE - come pubblicarla e installarla sul telefono
+
+1) SUL COMPUTER (una sola volta)
+   - Installa Node.js da nodejs.org
+   - Apri il terminale e scrivi:
+       npm install -g firebase-tools
+       firebase login
+
+2) CREA UN SITO SEPARATO (così non tocchi altre app del progetto cartonatrice)
+   Console Firebase > progetto cartonatrice > Hosting > "Aggiungi un altro sito"
+   Nome: lotti-cartonatrice
+   (se il nome è già preso, scegline un altro e scrivilo anche in firebase.json alla voce "site")
+
+3) PUBBLICA
+   Nel terminale entra in questa cartella (quella con firebase.json) e scrivi:
+       firebase deploy --only hosting
+   Alla fine compare l'indirizzo, ad esempio:
+       https://lotti-cartonatrice.web.app
+
+4) INSTALLA SUL TELEFONO (con il segnale, la prima volta)
+   Android (Chrome): apri l'indirizzo e tocca "Installa sul telefono",
+                     oppure menu ⋮ > "Installa app".
+   iPhone (Safari):  apri l'indirizzo, tocca Condividi > "Aggiungi alla schermata Home".
+
+DOPO L'INSTALLAZIONE
+   - L'app si apre anche senza segnale; i lotti salvati partono quando torna la linea.
+   - Per aggiornarla: sostituisci public/index.html, cambia 'lotti-v1' in 'lotti-v2'
+     dentro public/sw.js e rifai "firebase deploy --only hosting".
+     Il telefono prende la nuova versione alla seconda apertura.
+
+FIREBASE (console)
+   - Firestore Database attivo
+   - Authentication > Metodo di accesso > Anonimo: attivo
