@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lotti e scadenze</title>
+<meta name="theme-color" content="#c3261b">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lotti">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="claude:search" content="Strumento per lotti e scadenze di prodotti alimentari: converte il codice lotto giorno-dell'anno più anno (data giuliana) in data e viceversa. Si sceglie il tipo di prodotto, come sughi, olio aromatizzato, bruschette o miele, e calcola la data di scadenza in formato europeo e americano. Durate modificabili e registro dei lotti, su sfondo bianco con fascia rosso pomodoro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15110f);--ink:light-dark(#1d1512,#f3ece6);--mut:light-dark(#6b5f58,#b3a69d);--red:light-dark(#c3261b,#ff6f5b);--band:light-dark(#c3261b,#6e150e);--ol:light-dark(#4a5b1c,#b6cc6a);--hon:#f2a900;--card:light-dark(#faf5f0,#211a17);--line:light-dark(#e6dbd1,#3b302b);--dark:light-dark(#22180f,#0c0908)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+h2{font-size:22px;margin-bottom:12px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+input,select,button{font:inherit;font-size:16px;color:inherit}
+input,select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--hon);outline-offset:2px}
+button{min-height:44px;border:0;border-radius:10px;padding:8px 16px;cursor:pointer;font-weight:600}
+label{display:block;font-size:14px;font-weight:600;color:var(--mut);margin-bottom:6px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff;padding:calc(28px + env(safe-area-inset-top)) 0 72px}
+.inst{margin-top:14px;background:#fff;color:#c3261b;display:none}
+.ioshint{margin-top:12px;font-size:14px;background:rgb(0 0 0/.18);padding:8px 12px;border-radius:10px;display:none;max-width:60ch}
+body{padding-bottom:env(safe-area-inset-bottom)}
+header h1{font-size:clamp(32px,7vw,48px);font-weight:800}
+header p{margin:8px 0 0;opacity:.9;max-width:60ch}
+</style>
+<header><div class="wrap">
+<h1>Lotti e scadenze</h1>
+<p>Codice lotto giorno + anno ↔ data, e scadenza automatica per prodotto.</p>
+<button id="inst" class="inst" type="button">Installa sul telefono</button>
+<div id="ioshint" class="ioshint">Per installarla: tocca <b>Condividi</b> in Safari e poi <b>Aggiungi alla schermata Home</b>.</div>
+</div></header>
+
+<style>
+.tool{margin-top:-52px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 10px 30px rgb(0 0 0/.08)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:end}
+.sw{font-size:22px;color:var(--mut);padding-bottom:8px;text-align:center}
+.today{background:var(--ol);color:#fff;margin-top:12px}
+:root[data-theme=dark] .today{color:#15110f}
+.conv{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px dashed var(--line);min-height:52px}
+.conv b{font-family:Archivo,sans-serif;font-size:20px}
+.err{color:var(--red);font-weight:600}
+.lotin{font-family:Archivo,sans-serif;font-size:22px;letter-spacing:.04em}
+.step{font-size:13px;font-weight:700;color:var(--red);margin:22px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--bg);border:1.5px solid var(--line);font-weight:600}
+.chip small{font-weight:500;color:var(--mut);margin-left:6px}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.chip[aria-pressed=true] small{color:#ffe3dc}
+@media(max-width:560px){.row{grid-template-columns:1fr}.sw{display:none}}
+</style>
+<main class="wrap">
+<section class="tool">
+<div class="step">1 · Data di produzione</div>
+<div class="row">
+ <div><label for="lotIn">Codice lotto (giorno + anno)</label><input id="lotIn" class="lotin" inputmode="numeric" autocomplete="off" placeholder="es. 34926"></div>
+ <div class="sw" aria-hidden="true">⇄</div>
+ <div><label for="dateIn">Data</label><input id="dateIn" type="date"></div>
+</div>
+<button id="oggi" class="today" type="button">Oggi</button>
+<div id="conv" class="conv" aria-live="polite"></div>
+
+<div class="step">2 · Prodotto</div>
+<div id="chips" class="chips" role="group" aria-label="Tipo di prodotto"></div>
+
+<style>
+.res{margin-top:20px;background:var(--dark);color:#fff;border-radius:16px;padding:20px}
+.res .k{font-size:13px;color:#d8cdc4;font-weight:600}
+.res .big{font-size:clamp(36px,9vw,56px);font-weight:800;color:var(--hon);margin:4px 0 2px}
+.fmts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.lab{margin-top:10px;font-family:Archivo,sans-serif;font-size:15px;background:rgb(255 255 255/.08);padding:8px 10px;border-radius:8px;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.cp{background:#fff;color:#22180f;min-height:36px;padding:4px 12px;font-size:14px}
+.empty{color:#d8cdc4}
+.act{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.save{background:var(--hon);color:#22180f}
+</style>
+<div id="res" class="res" aria-live="polite"></div>
+</section>
+
+<style>
+section.blk{margin:36px 0}
+.cats{display:grid;gap:8px}
+.cr{display:grid;grid-template-columns:minmax(0,2fr) 80px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:12px}
+.cr .usa{display:flex;gap:6px;align-items:center;font-size:14px;margin:0;color:var(--ink);white-space:nowrap}
+.cr .usa input{width:20px;min-height:20px}
+.del{background:transparent;color:var(--red);border:1.5px solid var(--line);padding:6px 12px}
+.ghost{background:transparent;border:1.5px solid var(--ink);color:var(--ink)}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+@media(max-width:620px){.cr{grid-template-columns:minmax(0,1fr) 80px minmax(0,1fr)}.cr .usa{grid-column:1/3}}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mut)}
+</style>
+<section class="blk">
+<h2>Durate per prodotto</h2>
+<div id="cats" class="cats"></div>
+<div class="act"><button id="addCat" class="ghost" type="button">+ Aggiungi prodotto</button><button id="resetCat" class="ghost" type="button">Ripristina predefiniti</button></div>
+<p class="note">Le durate iniziali sono valori di esempio: impostale secondo le tue schede tecniche. Restano salvate su questo dispositivo.</p>
+</section>
+
+<section class="blk">
+<h2>Registro lotti</h2>
+<div id="reg"></div>
+<div class="act"><button id="copyReg" class="ghost" type="button">Copia registro</button><button id="clearReg" class="del" type="button">Svuota registro</button></div>
+</section>
+
+<style>
+.fbst[hidden]{display:none}.fbst{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;margin-top:10px}
+.fbst i{width:10px;height:10px;border-radius:50%;background:var(--mut)}
+.fbst.on i{background:#2e9e4f}.fbst.off i{background:var(--hon)}.pd{color:var(--red);font-weight:600}.fbst.ko{color:var(--red)}.fbst.ko i{background:var(--red)}
+</style>
+<section class="blk"><div id="fbSt" class="fbst" hidden><i></i><span>Non connesso: i dati restano solo su questo dispositivo</span></div></section>
+</main>
+
+<script>
+// Configurazione Firebase
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDwnAQDaaxo3XvgLXA05oDAnYoROO8njh0",
+  authDomain: "cartonatrice.firebaseapp.com",
+  projectId: "cartonatrice",
+  storageBucket: "cartonatrice.firebasestorage.app",
+  messagingSenderId: "334934557423",
+  appId: "1:334934557423:web:05a6b5960014d593e2d11a",
+  measurementId: "G-YQVNPMYYZJ"
+};
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const DEF=[{id:'sughi',name:'Sughi',n:24,u:'m',usa:true},{id:'olio',name:'Olio aromatizzato',n:18,u:'m',usa:false},{id:'brus',name:'Bruschette',n:24,u:'m',usa:false},{id:'miele',name:'Miele',n:24,u:'m',usa:false}];
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let cats=load('ls_cats',DEF.map(c=>({...c})));
+let reg=load('ls_reg',[]);
+let cur=load('ls_cur','sughi');
+let prod=null,armed=false;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+const leap=y=>(y%4===0&&y%100!==0)||y%400===0;
+const doy=d=>Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,1))/864e5)+1;
+const eu=d=>p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear();
+const us=d=>p2(d.getMonth()+1)+'/'+p2(d.getDate())+'/'+d.getFullYear();
+const iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const lng=d=>d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const lotOf=d=>String(doy(d)).padStart(3,'0')+p2(d.getFullYear()%100);
+const UN={d:['giorno','giorni'],m:['mese','mesi'],y:['anno','anni']};
+const dur=c=>c.n+' '+UN[c.u][+c.n===1?0:1];
+function addM(d,m){const y=d.getFullYear(),mo=d.getMonth()+m;const last=new Date(y,mo+1,0).getDate();return new Date(y,mo,Math.min(d.getDate(),last))}
+function expOf(d,c){const n=Math.max(0,parseInt(c.n)||0);if(c.u==='d')return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);return addM(d,c.u==='y'?n*12:n)}
+function parseLot(s){
+ s=s.trim();if(!s)return{};
+ let g,y,m=s.match(/^(\d{1,3})\D+(\d{2}|\d{4})$/);
+ if(m){g=+m[1];y=m[2]}
+ else{const t=s.replace(/\D/g,'');
+  if(t.length===5||t.length===7){g=+t.slice(0,3);y=t.slice(3)}
+  else return{e:'Scrivi 3 cifre per il giorno e 2 o 4 per l’anno: es. 34926, 3492026 o 349 26'}}
+ y=y.length===2?2000+(+y):+y;
+ const max=leap(y)?366:365;
+ if(g<1||g>max)return{e:`Il ${y} ha ${max} giorni: il giorno ${g} non esiste`};
+ return{d:new Date(y,0,g)};
+}
+const cat=()=>cats.find(c=>c.id===cur)||cats[0];
+
+function conv(msg){
+ const el=$('#conv');
+ if(msg){el.innerHTML=`<span class="err">${esc(msg)}</span>`;return}
+ if(!prod){el.innerHTML='<span style="color:var(--mut)">Inserisci un lotto o una data, oppure premi Oggi.</span>';return}
+ const y=prod.getFullYear();
+ el.innerHTML=`<b>Giorno ${doy(prod)}</b> di ${leap(y)?366:365} del ${y} · <span style="text-transform:capitalize">${esc(lng(prod))}</span> · lotto <b>${lotOf(prod)}</b>`;
+}
+function chips(){
+ $('#chips').innerHTML=cats.map(c=>`<button type="button" class="chip" data-id="${esc(c.id)}" aria-pressed="${c.id===(cat()||{}).id}">${esc(c.name)}<small>${esc(dur(c))}</small></button>`).join('');
+}
+function res(){
+ const el=$('#res'),c=cat();
+ if(!c){el.innerHTML='<p class="empty">Aggiungi almeno un prodotto qui sotto.</p>';return}
+ if(!prod){el.innerHTML=`<div class="k">Scadenza · ${esc(c.name)}</div><p class="empty">Imposta la data di produzione per calcolare la scadenza.</p>`;return}
+ const e=expOf(prod,c),L=lotOf(prod);
+ const euT=`LOTTO ${L} – SCAD. ${eu(e)}`,usT=`LOT ${L} – BEST BY ${us(e)}`;
+ el.innerHTML=`<div class="k">${esc(c.name)} · prodotto il ${eu(prod)} · durata ${esc(dur(c))}</div>
+ <div class="fmts">
+  <div><div class="k">Europa (GG/MM/AAAA)</div><div class="big">${eu(e)}</div><div class="lab"><span>${euT}</span><button class="cp" type="button" data-cp="${esc(euT)}">Copia</button></div></div>
+  ${c.usa?`<div><div class="k">USA (MM/DD/YYYY)</div><div class="big">${us(e)}</div><div class="lab"><span>${usT}</span><button class="cp" type="button" data-cp="${esc(usT)}">Copia</button></div></div>`:''}
+ </div>
+ <div class="act"><button id="saveReg" class="save" type="button">Salva nel registro</button></div>`;
+}
+function catsUI(){
+ $('#cats').innerHTML=cats.map((c,i)=>`<div class="cr" data-i="${i}">
+  <input aria-label="Nome prodotto" data-f="name" value="${esc(c.name)}">
+  <input aria-label="Durata" data-f="n" type="number" min="0" inputmode="numeric" value="${esc(c.n)}">
+  <select aria-label="Unità" data-f="u">${['d','m','y'].map(u=>`<option value="${u}"${c.u===u?' selected':''}>${UN[u][1]}</option>`).join('')}</select>
+  <label class="usa"><input type="checkbox" data-f="usa"${c.usa?' checked':''}>Anche USA</label>
+  <button class="del" type="button" data-del="${i}" aria-label="Elimina ${esc(c.name)}">✕</button></div>`).join('');
+}
+function regUI(){
+ if(!reg.length){$('#reg').innerHTML='<p class="note">Nessun lotto salvato. Calcola una scadenza e premi “Salva nel registro”.</p>';return}
+ $('#reg').innerHTML=`<table class="stack"><thead><tr><th>Prodotto</th><th>Lotto</th><th>Produzione</th><th>Scadenza</th><th></th></tr></thead><tbody>${reg.map((r,i)=>`<tr><td>${esc(r.p)}</td><td><b>${esc(r.l)}</b>${r.pend?'<br><small class="pd">da inviare</small>':''}</td><td>${esc(r.pd)}</td><td>${esc(r.e)}${r.u?`<br><small>USA ${esc(r.u)}</small>`:''}</td><td><button class="del" type="button" data-rd="${i}" aria-label="Elimina riga">✕</button></td></tr>`).join('')}</tbody></table>`;
+}
+function all(){conv();chips();res()}
+function setProd(d,from){
+ prod=d;
+ if(from!=='lot')$('#lotIn').value=d?lotOf(d):'';
+ if(from!=='date')$('#dateIn').value=d?iso(d):'';
+ all();
+}
+function copy(t,btn){
+ const ok=()=>{if(btn){const o=btn.textContent;btn.textContent='Copiato';setTimeout(()=>btn.textContent=o,1200)}};
+ const fb=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){}a.remove()};
+ try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}
+}
+
+$('#lotIn').addEventListener('input',e=>{const r=parseLot(e.target.value);if(r.d)setProd(r.d,'lot');else{prod=null;$('#dateIn').value='';conv(r.e);chips();res()}});
+$('#dateIn').addEventListener('input',e=>{const v=e.target.value;if(!v){setProd(null,'date');return}const[y,m,d]=v.split('-').map(Number);setProd(new Date(y,m-1,d),'date')});
+$('#oggi').addEventListener('click',()=>{const t=new Date();setProd(new Date(t.getFullYear(),t.getMonth(),t.getDate()))});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;cur=b.dataset.id;save('ls_cur',cur);chips();res()});
+$('#res').addEventListener('click',e=>{
+ const b=e.target.closest('[data-cp]');if(b){copy(b.dataset.cp,b);return}
+ if(e.target.id==='saveReg'&&prod){const c=cat(),x=expOf(prod,c);addReg({p:c.name,l:lotOf(prod),pd:eu(prod),e:eu(x),u:c.usa?us(x):''});e.target.textContent='Salvato ✓'}
+});
+$('#cats').addEventListener('input',e=>{
+ const f=e.target.dataset.f,row=e.target.closest('.cr');if(!f||!row)return;
+ const c=cats[+row.dataset.i];c[f]=f==='usa'?e.target.checked:f==='n'?(parseInt(e.target.value)||0):e.target.value;
+ saveCats(true);chips();res();
+});
+$('#cats').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;cats.splice(+b.dataset.del,1);saveCats();catsUI();all()});
+$('#addCat').addEventListener('click',()=>{const id='c'+Date.now();cats.push({id,name:'Nuovo prodotto',n:12,u:'m',usa:false});cur=id;save('ls_cur',cur);saveCats();catsUI();all();const ins=document.querySelectorAll('.cr input[data-f=name]');ins[ins.length-1].select()});
+$('#resetCat').addEventListener('click',()=>{cats=DEF.map(c=>({...c}));cur='sughi';save('ls_cur',cur);saveCats();catsUI();all()});
+$('#reg').addEventListener('click',e=>{const b=e.target.closest('[data-rd]');if(!b)return;delReg(+b.dataset.rd)});
+$('#copyReg').addEventListener('click',e=>{copy(['Prodotto\tLotto\tProduzione\tScadenza EU\tScadenza USA',...reg.map(r=>[r.p,r.l,r.pd,r.e,r.u].join('\t'))].join('\n'),e.target)});
+$('#clearReg').addEventListener('click',e=>{if(!reg.length)return;if(!armed){armed=true;e.target.textContent='Tocca di nuovo per confermare';setTimeout(()=>{armed=false;e.target.textContent='Svuota registro'},3000);return}clearReg();armed=false;e.target.textContent='Svuota registro'});
+
+/* ---------- Dati: Firebase con funzionamento offline ---------- */
+let db=null,unsub=[],tmr=null,busy=false,pid='';
+const online=()=>navigator.onLine!==false;
+function saveCats(later){
+ save('ls_cats',cats);
+ if(!db){save('ls_cd',1);return}
+ clearTimeout(tmr);
+ const push=()=>db.collection('impostazioni').doc('prodotti').set({cats}).catch(fbErr);
+ if(later)tmr=setTimeout(push,600);else push();
+}
+function addReg(r){
+ if(db){db.collection('lotti').add({...r,ts:Date.now()}).catch(fbErr);return}
+ reg.unshift({...r,ts:Date.now(),pend:true});save('ls_reg',reg);regUI();stLocal();
+}
+function delReg(i){
+ if(db){const id=reg[i]&&reg[i].id;if(id)db.collection('lotti').doc(id).delete().catch(fbErr);return}
+ reg.splice(i,1);save('ls_reg',reg);regUI();stLocal();
+}
+async function clearReg(){
+ if(db){const ids=reg.map(r=>r.id).filter(Boolean);
+  for(let i=0;i<ids.length;i+=400){const b=db.batch();ids.slice(i,i+400).forEach(id=>b.delete(db.collection('lotti').doc(id)));b.commit().catch(fbErr)}
+  return}
+ reg=[];save('ls_reg',reg);regUI();stLocal();
+}
+
+const SDK='https://www.gstatic.com/firebasejs/10.12.2/';
+function st(msg,cls){const el=$('#fbSt');el.hidden=!msg;el.className='fbst '+(cls||'');el.querySelector('span').textContent=msg}
+function stLocal(){
+ if(db)return;
+ const n=reg.filter(r=>r.pend).length;
+ st((online()?'Connessione in corso…':'Senza segnale')+(n?` · ${n} lott${n===1?'o':'i'} da inviare appena torna la linea`:' · i dati sono salvati sul telefono'),'off');
+}
+function fbErr(e){
+ const m=String(e&&e.code||'').includes('permission')?'Permesso negato da Firestore: controlla le regole e l’accesso anonimo':'Errore Firebase: '+(e&&e.message||e);
+ st(m,'ko');
+}
+function js(src){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();ko(new Error('SDK non raggiungibile'))};document.head.appendChild(s)})}
+async function connect(cfg){
+ if(db||busy||!cfg)return;
+ busy=true;stLocal();
+ try{
+  if(!window.firebase||!firebase.firestore){
+   if(!window.firebase)await js(SDK+'firebase-app-compat.js');
+   await js(SDK+'firebase-auth-compat.js');await js(SDK+'firebase-firestore-compat.js');
+  }
+  if(!firebase.apps.length)firebase.initializeApp(cfg);
+  const fs=firebase.firestore();
+  try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}
+  const auth=firebase.auth();
+  const user=await new Promise(r=>{const u=auth.onAuthStateChanged(x=>{u();r(x)})});
+  if(!user)auth.signInAnonymously().catch(()=>{});
+  db=fs;pid=cfg.projectId;
+  // invia i lotti salvati mentre l'app era senza Firebase
+  const loc=load('ls_reg',[]),pend=loc.filter(r=>r.pend);
+  pend.forEach(r=>{const{pend:_,...x}=r;db.collection('lotti').add(x).catch(fbErr)});
+  if(pend.length)save('ls_reg',loc.filter(r=>!r.pend));
+  listen();
+ }catch(e){stLocal()}
+ busy=false;
+}
+function listen(){
+ unsub.forEach(u=>u());unsub=[];
+ unsub.push(db.collection('lotti').orderBy('ts','desc').onSnapshot({includeMetadataChanges:true},q=>{
+  reg=q.docs.map(d=>({id:d.id,...d.data(),pend:d.metadata.hasPendingWrites}));regUI();
+  const n=reg.filter(r=>r.pend).length;
+  if(!online()||q.metadata.fromCache&&n)st(`Senza segnale${n?` · ${n} lott${n===1?'o':'i'} in attesa di invio`:' · dati salvati sul telefono'}`,'off');
+  else st(n?`Invio di ${n} lott${n===1?'o':'i'} in corso…`:'','on');
+ },fbErr));
+ let first=true;
+ unsub.push(db.collection('impostazioni').doc('prodotti').onSnapshot(d=>{
+  if(first&&load('ls_cd',0)){first=false;try{localStorage.removeItem('ls_cd')}catch(e){}saveCats();return}
+  first=false;
+  const v=d.exists&&d.data().cats;
+  if(Array.isArray(v)){cats=v;save('ls_cats',cats);if(!$('#cats').contains(document.activeElement))catsUI();all()}
+  else if(!d.metadata.fromCache)saveCats();
+ },fbErr));
+}
+window.addEventListener('online',()=>{connect(FIREBASE_CONFIG);if(window.firebase&&firebase.apps.length&&!firebase.auth().currentUser)firebase.auth().signInAnonymously().catch(()=>{})});
+window.addEventListener('offline',()=>{if(!db)stLocal();else st('Senza segnale · i lotti verranno inviati appena torna la linea','off')});
+
+/* ---------- Installazione come app ---------- */
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+let bip=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;$('#inst').style.display='inline-block'});
+$('#inst').addEventListener('click',async()=>{if(!bip)return;bip.prompt();try{await bip.userChoice}catch(e){}bip=null;$('#inst').style.display='none'});
+window.addEventListener('appinstalled',()=>{$('#inst').style.display='none'});
+if(!standalone&&/iphone|ipad|ipod/i.test(navigator.userAgent))$('#ioshint').style.display='block';
+
+catsUI();regUI();
+$('#oggi').click();
+connect(FIREBASE_CONFIG);
+}
+</script>
+</body>
+</html>
